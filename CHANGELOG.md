@@ -1,6 +1,14 @@
 # javascript-modules Changelog
 
-## 1.3.0
+## 1.4.0
+
+### Bug Fixes
+
+* Fixed an upgrade to this version of javascript-modules-engine that hung every node of a Jahia 8.2.3.x cluster with no JavaScript module installed. (#846)
+
+* Added maven.jahia.com to the Maven repositories javascript-modules uses to download its dependencies. (#820)
+
+## 1.3.1
 
 ### New Features
 
@@ -43,10 +51,6 @@
 * Expose `JCRStoreProvider` in TypeScript types. (#790)
 
 ### Bug Fixes
-
-* Fixed an upgrade to this version of javascript-modules-engine that hung every node of a Jahia 8.2.3.x cluster with no JavaScript module installed.
-
-* Added maven.jahia.com to the Maven repositories javascript-modules uses to download its dependencies.
 
 * We have migrated our build pipelines and test suites to Vite 8 and Rolldown to ensure JS Modules work with the latest versions of this stack. (#668)
 
