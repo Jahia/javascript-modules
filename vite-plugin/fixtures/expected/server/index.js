@@ -12,7 +12,7 @@ var foo_module_default = { pre: "_pre_1cbxx_3" };
 // src/foo.client.tsx
 var foo_client_default = (function(v) {
 	if (typeof v === "function" || typeof v === "object" && v) Object.defineProperty(v, "__filename", {
-		value: "dist/client/foo.client.tsx",
+		value: "dist/client/foo.client-BXpcgTSj",
 		enumerable: false
 	});
 	return v;
