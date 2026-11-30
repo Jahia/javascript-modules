@@ -32,10 +32,11 @@
         <jahia-module-signature>MCwCFCPXKVTstVTRk8hNr9vqcYEm6PFoAhRZOey1NUQmzYrNzg0NAYTgP0CpPQ==</jahia-module-signature>
         <require-capability>osgi.ee;filter:="(&amp;(osgi.ee=JavaSE)(version&gt;=17))"</require-capability>
         <yarn-build>build</yarn-build>
+        <!-- -noimport:=true: the engine always wires these packages to its own embedded GraalVM -->
         <export-package>
-            org.graalvm.*;version="${graalvm.version}",
-            com.oracle.truffle.*;version="${graalvm.version}",
-            com.oracle.js.*;version="${graalvm.version}"
+            org.graalvm.*;version="${graalvm.version}";-noimport:=true,
+            com.oracle.truffle.*;version="${graalvm.version}";-noimport:=true,
+            com.oracle.js.*;version="${graalvm.version}";-noimport:=true
         </export-package>
         <sonar.sources>src,package.json,pom.xml</sonar.sources>
     </properties>
