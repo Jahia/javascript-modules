@@ -1,0 +1,20 @@
+- include: "provisioning.yml"
+- addMavenRepository: 'https://devtools.jahia.com/nexus/content/repositories/jahia_staging_releases-3178/@id=staging-repository'
+  username: 'NEXUS_USERNAME'
+  password: 'NEXUS_PASSWORD'
+- installBundle:
+    - "mvn:org.jahia.modules/javascript-modules-engine/1.4.0"
+  autoStart: true
+  uninstallPreviousVersion: true
+- installBundle:
+    - "js:mvn:org.jahia.test/javascript-modules-engine-test-module/1.4.0/tgz"
+  autoStart: true
+  uninstallPreviousVersion: true
+- installBundle:
+    - "js:mvn:org.jahia.samples/javascript-modules-samples-hydrogen/1.4.0/tgz"
+  autoStart: true
+  uninstallPreviousVersion: true
+- installBundle:
+    - "mvn:org.jahia.samples/simple-osgi-service/1.4.0"
+  autoStart: true
+  uninstallPreviousVersion: true
