@@ -29,7 +29,7 @@
     <description>This is the engine allowing Javascript modules to run on a Jahia server.</description>
 
     <properties>
-        <jahia-module-signature>MCwCFCPXKVTstVTRk8hNr9vqcYEm6PFoAhRZOey1NUQmzYrNzg0NAYTgP0CpPQ==</jahia-module-signature>
+        <jahia-module-signature>MC0CFCSgaeOnkwfU4Av2cMcyf0k0qGrOAhUAiDiOqd+bVp7Nh2EKoNGx5oT71tU=</jahia-module-signature>
         <require-capability>osgi.ee;filter:="(&amp;(osgi.ee=JavaSE)(version&gt;=17))"</require-capability>
         <yarn-build>build</yarn-build>
         <!-- -noimport:=true: the engine always wires these packages to its own embedded GraalVM -->
