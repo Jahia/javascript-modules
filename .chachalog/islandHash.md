@@ -1,6 +1,6 @@
 ---
 # Allowed version bumps: patch, minor, major
-javascript-modules: patch
+javascript-modules: minor
 ---
 
 `@jahia/vite-plugin` now adds a content hash to the island scripts in production builds (e.g. `dist/client/Foo.client-BXpcgTSj.js`). Watch mode is unaffected. ([#849](https://github.com/Jahia/javascript-modules/pull/849))
