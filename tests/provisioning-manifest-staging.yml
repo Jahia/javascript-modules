@@ -1,0 +1,28 @@
+# The 1_3_1 suite and its 1.3.1 test modules against the staged engine 1.4.0, with the
+# prerequisites of assets/provisioning.yml pinned to released versions
+- uninstallBundle: "javascript-modules-engine"
+- installBundle:
+    - "mvn:org.jahia.modules/legacy-default-components/1.2.0"
+    - "mvn:org.jahia.modules/calendar/3.2.0"
+    - "mvn:org.jahia.modules/event/4.0.1"
+  autoStart: true
+  uninstallPreviousVersion: true
+- addMavenRepository: 'https://devtools.jahia.com/nexus/content/repositories/jahia_staging_releases-3178/@id=staging-repository'
+  username: 'NEXUS_USERNAME'
+  password: 'NEXUS_PASSWORD'
+- installBundle:
+    - "mvn:org.jahia.modules/javascript-modules-engine/1.4.0"
+  autoStart: true
+  uninstallPreviousVersion: true
+- installBundle:
+    - "js:mvn:org.jahia.test/javascript-modules-engine-test-module/1.3.1/tgz"
+  autoStart: true
+  uninstallPreviousVersion: true
+- installBundle:
+    - "js:mvn:org.jahia.samples/javascript-modules-samples-hydrogen/1.3.1/tgz"
+  autoStart: true
+  uninstallPreviousVersion: true
+- installBundle:
+    - "mvn:org.jahia.samples/simple-osgi-service/1.3.1"
+  autoStart: true
+  uninstallPreviousVersion: true
