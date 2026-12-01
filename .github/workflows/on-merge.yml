@@ -35,7 +35,7 @@ jobs:
   build:
     name: Build Module
     needs: update-signature
-    runs-on: self-hosted
+    runs-on: [self-hosted, default]
     env:
       NEXUS_INTERNAL_URL: https://devtools.jahia.com/nexus/content/groups/internal/
     container:
