@@ -16,6 +16,12 @@ describe("A missing view falls back to the default view", () => {
         name: "test",
         primaryNodeType: "javascriptExample:testViewFallback",
       });
+      // Rendered with the link view, which the default module declares in JSP on nt:base
+      addNode({
+        parentPathOrId: `/sites/${GENERIC_SITE_KEY}/home/${pageName}/pagecontent/test`,
+        name: "linkItem",
+        primaryNodeType: "javascriptExample:testViewFallbackItem",
+      });
       // Declares the requested view
       addNode({
         parentPathOrId: areaPath,
@@ -58,6 +64,14 @@ describe("A missing view falls back to the default view", () => {
       "contain",
       "Rendered with the default view",
     );
+  });
+
+  it(`${pageName}: keeps a JSP view of the requested name over the JS default view`, () => {
+    cy.visit(`/cms/render/default/en/sites/${GENERIC_SITE_KEY}/home/${pageName}.html`);
+    cy.get('div[data-testid="renderJspView"]').within(() => {
+      cy.get('a[href$="/linkItem.html"]').should("contain", "linkItem");
+      cy.get('div[data-testid="viewFallbackItem-default"]').should("not.exist");
+    });
   });
 
   it(`${pageName}: renders every child of an area with subNodesView in Page Builder`, () => {

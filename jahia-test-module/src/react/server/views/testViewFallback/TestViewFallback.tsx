@@ -25,6 +25,11 @@ jahiaComponent(
           }}
         />
       </div>
+
+      <h2>Render with a view that only a JSP of the default module declares</h2>
+      <div data-testid="renderJspView">
+        <Render path="linkItem" view="link" />
+      </div>
     </>
   ),
 );

@@ -179,5 +179,6 @@
  - myProperty (string)
 
 [javascriptExample:testViewFallback] > jnt:content, javascriptExampleMix:javascriptExampleComponent, mix:title
+ + * (jmix:droppableContent)
 
 [javascriptExample:testViewFallbackItem] > jnt:content, javascriptExampleMix:javascriptExampleComponent
