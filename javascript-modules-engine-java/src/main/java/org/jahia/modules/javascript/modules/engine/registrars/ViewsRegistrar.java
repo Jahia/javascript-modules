@@ -43,6 +43,7 @@ import java.util.stream.Collectors;
 public class ViewsRegistrar implements ScriptResolver, TemplateResolver, Registrar, JahiaEventListener<EventObject> {
 
     private static final Logger logger = LoggerFactory.getLogger(ViewsRegistrar.class);
+    private static final String DEFAULT_VIEW = "default";
 
     private static final Class<EventObject>[] ACCEPTED_EVENT_TYPES = new Class[] {
             JahiaTemplateManagerService.TemplatePackageRedeployedEvent.class,
@@ -198,18 +199,33 @@ public class ViewsRegistrar implements ScriptResolver, TemplateResolver, Registr
         }
 
         JCRSiteNode site = renderContext.getSite() != null ? renderContext.getSite() : resource.getNode().getResolveSite();
-        return (JSView) nodeTypeList.stream().flatMap(nodeType -> getViewsSet(nodeType, site, resource.getTemplateType(), pageRendering).stream())
-                .filter(v -> {
-                    JSView jsv = (JSView) v;
-                    // pageRendering -> JSView should be a template
-                    boolean templateMatch = pageRendering == jsv.isTemplate();
-                    // view key should match the resolved template
-                    boolean viewMatch = v.getKey().equals(template);
-                    return templateMatch && viewMatch;
-                })
+        String templateType = resource.getTemplateType();
+        List<JSView> views = nodeTypeList.stream()
+                .flatMap(nodeType -> getViewsSet(nodeType, site, templateType, pageRendering).stream())
+                .map(JSView.class::cast)
+                // pageRendering -> JSView should be a template
+                .filter(v -> pageRendering == v.isTemplate())
                 .sorted()
-                .findFirst()
-                .orElseThrow(() -> new TemplateNotFoundException(resource.getResolvedTemplate()));
+                .collect(Collectors.toList());
+
+        Optional<JSView> view = findView(views, template);
+        // Same fallback as the JSP views of core (BundleScriptResolver), unless another resolver has the requested view
+        if (view.isEmpty() && !pageRendering && !DEFAULT_VIEW.equals(template)
+                && !hasViewInOtherResolvers(nodeTypeList, template, site, templateType)) {
+            view = findView(views, DEFAULT_VIEW);
+            view.ifPresent(v -> logger.debug("No view '{}' for node {}, falling back to the default view", template, resource.getPath()));
+        }
+        return view.orElseThrow(() -> new TemplateNotFoundException(resource.getResolvedTemplate()));
+    }
+
+    private static Optional<JSView> findView(List<JSView> sortedViews, String key) {
+        return sortedViews.stream().filter(v -> v.getKey().equals(key)).findFirst();
+    }
+
+    private boolean hasViewInOtherResolvers(List<ExtendedNodeType> nodeTypeList, String key, JCRSiteNode site, String templateType) {
+        return renderService.getScriptResolvers().stream()
+                .filter(resolver -> resolver != this)
+                .anyMatch(resolver -> nodeTypeList.stream().anyMatch(nodeType -> resolver.hasView(nodeType, key, site, templateType)));
     }
 
     @Override

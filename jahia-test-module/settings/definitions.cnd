@@ -177,3 +177,7 @@
 
 [javascriptExample:testVirtualNodeSample] > jnt:content, javascriptExampleMix:javascriptExampleComponent, mix:title
  - myProperty (string)
+
+[javascriptExample:testViewFallback] > jnt:content, javascriptExampleMix:javascriptExampleComponent, mix:title
+
+[javascriptExample:testViewFallbackItem] > jnt:content, javascriptExampleMix:javascriptExampleComponent
