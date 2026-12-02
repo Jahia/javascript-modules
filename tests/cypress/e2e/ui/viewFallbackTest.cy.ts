@@ -77,15 +77,12 @@ describe("A missing view falls back to the default view", () => {
     ).should("exist");
   };
 
-  it(`${pageName}: renders the default view for a missing view in preview`, () => {
-    cy.visit(`/cms/render/default/en${pagePath}.html`);
-    checkDefaultViewFallbacks();
-  });
-
-  it(`${pageName}: renders the default view for a missing view in live`, () => {
-    cy.visit(`/cms/render/live/en${pagePath}.html`);
-    checkDefaultViewFallbacks();
-  });
+  for (const workspace of ["default", "live"]) {
+    it(`${pageName}: renders the default view for a missing view in the ${workspace} workspace`, () => {
+      cy.visit(`/cms/render/${workspace}/en${pagePath}.html`);
+      checkDefaultViewFallbacks();
+    });
+  }
 
   it(`${pageName}: renders no other view when the node type has no default view`, () => {
     cy.visit(`/cms/render/default/en${pagePath}.html`);

@@ -203,8 +203,6 @@ public class ViewsRegistrar implements ScriptResolver, TemplateResolver, Registr
         List<JSView> views = nodeTypeList.stream()
                 .flatMap(nodeType -> getViewsSet(nodeType, site, templateType, pageRendering).stream())
                 .map(JSView.class::cast)
-                // pageRendering -> JSView should be a template
-                .filter(v -> pageRendering == v.isTemplate())
                 .sorted()
                 .collect(Collectors.toList());
 
