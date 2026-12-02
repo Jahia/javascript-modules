@@ -26,6 +26,13 @@ describe("A missing view falls back to the default view", () => {
         primaryNodeType: "javascriptExample:testViewFallbackItem",
       });
       addNode({
+        parentPathOrId: componentPath,
+        name: "jViewItem",
+        primaryNodeType: "javascriptExample:testViewFallbackDefaultOnly",
+        mixins: ["jmix:renderable"],
+        properties: [{ name: "j:view", value: "missing" }],
+      });
+      addNode({
         parentPathOrId: areaPath,
         name: "itemWithView",
         primaryNodeType: "javascriptExample:testViewFallbackItem",
@@ -76,6 +83,13 @@ describe("A missing view falls back to the default view", () => {
     cy.visit(`/cms/render/default/en${pagePath}.html`);
     cy.get(
       'div[data-testid="renderMissingView"] div[data-testid="viewFallbackDefaultOnly-default"]',
+    ).should("exist");
+  });
+
+  it(`${pageName}: renders a node whose j:view is missing with its default view`, () => {
+    cy.visit(`/cms/render/default/en${pagePath}.html`);
+    cy.get(
+      'div[data-testid="renderJView"] div[data-testid="viewFallbackDefaultOnly-default"]',
     ).should("exist");
   });
 
