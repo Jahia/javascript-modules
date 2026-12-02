@@ -89,10 +89,7 @@ describe("A missing view falls back to the default view", () => {
     cy.get(
       'div[data-testid="renderNoDefaultControl"] div[data-testid="viewFallbackNoDefault-other"]',
     ).should("exist");
-    cy.get('div[data-testid="renderNoDefault"]').should("exist");
-    cy.get(
-      'div[data-testid="renderNoDefault"] div[data-testid="viewFallbackNoDefault-other"]',
-    ).should("not.exist");
+    cy.get('div[data-testid="renderNoDefault"]').invoke("text").should("match", /^\s*$/);
   });
 
   it(`${pageName}: keeps a JSP view of the requested name over the JS default view`, () => {
@@ -110,9 +107,10 @@ describe("A missing view falls back to the default view", () => {
     cy.request({
       url: `/cms/render/default/en${componentPath}/linkItem.missing.html`,
       failOnStatusCode: false,
-    })
-      .its("body")
-      .should("not.contain", templateMarker);
+    }).then((response) => {
+      expect(response.status, "a missing template must not crash the server").to.be.lessThan(500);
+      expect(response.body).not.to.contain(templateMarker);
+    });
   });
 
   it(`${pageName}: renders the default view for a missing view in Page Builder`, () => {
