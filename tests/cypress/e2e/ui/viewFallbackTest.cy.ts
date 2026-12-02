@@ -60,37 +60,31 @@ describe("A missing view falls back to the default view", () => {
   beforeEach("Login", () => cy.login());
   afterEach("Logout", () => cy.logout());
 
-  const checkSubNodesViewArea = () => {
+  // Each source of a requested view that the node type lacks: subNodesView, <Render view> and j:view
+  const checkDefaultViewFallbacks = () => {
     cy.get('div[data-testid="subNodesViewArea"]').within(() => {
       cy.get('div[data-testid="viewFallbackItem-fallbackTest"]').should("exist");
       cy.get('div[data-testid="viewFallbackItem-default"]').should("not.exist");
       cy.get('div[data-testid="viewFallbackDefaultOnly-default"]').should("exist");
       cy.contains("JSP component without the view").should("exist");
+      cy.contains("No rendering set for node").should("not.exist");
     });
-  };
-
-  it(`${pageName}: renders every child of an area with subNodesView in preview`, () => {
-    cy.visit(`/cms/render/default/en${pagePath}.html`);
-    checkSubNodesViewArea();
-  });
-
-  it(`${pageName}: renders every child of an area with subNodesView in live`, () => {
-    cy.visit(`/cms/render/live/en${pagePath}.html`);
-    checkSubNodesViewArea();
-  });
-
-  it(`${pageName}: renders a JSON node with a missing view in preview`, () => {
-    cy.visit(`/cms/render/default/en${pagePath}.html`);
     cy.get(
       'div[data-testid="renderMissingView"] div[data-testid="viewFallbackDefaultOnly-default"]',
     ).should("exist");
-  });
-
-  it(`${pageName}: renders a node whose j:view is missing with its default view`, () => {
-    cy.visit(`/cms/render/default/en${pagePath}.html`);
     cy.get(
       'div[data-testid="renderJView"] div[data-testid="viewFallbackDefaultOnly-default"]',
     ).should("exist");
+  };
+
+  it(`${pageName}: renders the default view for a missing view in preview`, () => {
+    cy.visit(`/cms/render/default/en${pagePath}.html`);
+    checkDefaultViewFallbacks();
+  });
+
+  it(`${pageName}: renders the default view for a missing view in live`, () => {
+    cy.visit(`/cms/render/live/en${pagePath}.html`);
+    checkDefaultViewFallbacks();
   });
 
   it(`${pageName}: renders no other view when the node type has no default view`, () => {
@@ -124,13 +118,10 @@ describe("A missing view falls back to the default view", () => {
       .should("not.contain", templateMarker);
   });
 
-  it(`${pageName}: renders every child of an area with subNodesView in Page Builder`, () => {
+  it(`${pageName}: renders the default view for a missing view in Page Builder`, () => {
     cy.visit(`/jahia/jcontent/${GENERIC_SITE_KEY}/en/pages/home/${pageName}`);
     cy.iframe('[data-sel-role="page-builder-frame-active"]', { timeout: 90000 }).within(() => {
-      cy.get('div[data-testid="subNodesViewArea"]').within(() => {
-        cy.get('div[data-testid="viewFallbackDefaultOnly-default"]').should("exist");
-        cy.contains("No rendering set for node").should("not.exist");
-      });
+      checkDefaultViewFallbacks();
     });
   });
 });
