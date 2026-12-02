@@ -209,11 +209,13 @@ public class ViewsRegistrar implements ScriptResolver, TemplateResolver, Registr
                 .collect(Collectors.toList());
 
         Optional<JSView> view = findView(views, template);
-        // Same fallback as the JSP views of core (BundleScriptResolver), unless another resolver has the requested view
-        if (view.isEmpty() && !pageRendering && !DEFAULT_VIEW.equals(template)
-                && !hasViewInOtherResolvers(nodeTypeList, template, site, templateType)) {
-            view = findView(views, DEFAULT_VIEW);
-            view.ifPresent(v -> logger.debug("No view '{}' for node {}, falling back to the default view", template, resource.getPath()));
+        if (view.isEmpty() && !pageRendering && !DEFAULT_VIEW.equals(template)) {
+            Optional<JSView> defaultView = findView(views, DEFAULT_VIEW);
+            // Same fallback as the JSP views of core (BundleScriptResolver), unless another resolver has the requested view
+            if (defaultView.isPresent() && !hasViewInOtherResolvers(nodeTypeList, template, site, templateType)) {
+                logger.debug("No view '{}' for node {}, falling back to the default view", template, resource.getPath());
+                view = defaultView;
+            }
         }
         return view.orElseThrow(() -> new TemplateNotFoundException(resource.getResolvedTemplate()));
     }

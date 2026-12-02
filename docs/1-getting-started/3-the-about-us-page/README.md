@@ -97,12 +97,7 @@ In `Header/default.server.tsx`, replace the current `<RenderChild name="hero" />
 <RenderChild name="hero" view="small" />
 ```
 
-This additional property, `view`, defines the view that should be used when Jahia renders the `heroSection` component. We haven't created the `small` view yet, if you refresh your page right now you will see an error message instead:
-
-```
-No rendering set for node: herosection
-Types: [hydrogen:heroSection]
-```
+This additional property, `view`, defines the view that should be used when Jahia renders the `heroSection` component. We haven't created the `small` view yet, so if you refresh your page right now, Jahia renders the hero section with its `default` view instead.
 
 Start by adding a file named `src/components/Hero/Section/types.ts` and move `Props` to it:
 

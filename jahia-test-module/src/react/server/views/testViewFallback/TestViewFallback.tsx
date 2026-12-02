@@ -18,11 +18,21 @@ jahiaComponent(
       <div data-testid="renderMissingView">
         <Render
           view="fallbackTest"
-          content={{
-            name: "missingView",
-            nodeType: "javascriptExample:simpleText",
-            properties: { text: "Rendered with the default view" },
-          }}
+          content={{ name: "missingView", nodeType: "javascriptExample:testViewFallbackDefaultOnly" }}
+        />
+      </div>
+
+      <h2>Render with a view the node type does not declare, with no default view either</h2>
+      <div data-testid="renderNoDefault">
+        <Render
+          view="missing"
+          content={{ name: "noDefault", nodeType: "javascriptExample:testViewFallbackNoDefault" }}
+        />
+      </div>
+      <div data-testid="renderNoDefaultControl">
+        <Render
+          view="other"
+          content={{ name: "noDefaultControl", nodeType: "javascriptExample:testViewFallbackNoDefault" }}
         />
       </div>
 
@@ -52,4 +62,39 @@ jahiaComponent(
     componentType: "view",
   },
   () => <div data-testid="viewFallbackItem-fallbackTest">Item fallbackTest view</div>,
+);
+
+jahiaComponent(
+  {
+    nodeType: "javascriptExample:testViewFallbackItem",
+    name: "default",
+    componentType: "template",
+  },
+  () => (
+    <html lang="en">
+      <body>
+        <div data-testid="viewFallbackItem-template">Item default template</div>
+      </body>
+    </html>
+  ),
+);
+
+jahiaComponent(
+  {
+    nodeType: "javascriptExample:testViewFallbackDefaultOnly",
+    name: "default",
+    displayName: "test view fallback, default view only",
+    componentType: "view",
+  },
+  () => <div data-testid="viewFallbackDefaultOnly-default">Default only view</div>,
+);
+
+jahiaComponent(
+  {
+    nodeType: "javascriptExample:testViewFallbackNoDefault",
+    name: "other",
+    displayName: "test view fallback, no default view",
+    componentType: "view",
+  },
+  () => <div data-testid="viewFallbackNoDefault-other">Other view</div>,
 );

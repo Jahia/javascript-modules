@@ -1,41 +1,40 @@
-import { addNode } from "@jahia/cypress";
+import { addNode, deleteNode, publishAndWaitJobEnding } from "@jahia/cypress";
 import { addSimplePage } from "../../utils/helpers";
 import { GENERIC_SITE_KEY } from "../../support/constants";
 
 describe("A missing view falls back to the default view", () => {
   const pageName = "testViewFallback";
-  const areaPath = `/sites/${GENERIC_SITE_KEY}/home/${pageName}/viewFallbackArea`;
+  const pagePath = `/sites/${GENERIC_SITE_KEY}/home/${pageName}`;
+  const componentPath = `${pagePath}/pagecontent/test`;
+  const areaPath = `${pagePath}/viewFallbackArea`;
+  const templateMarker = 'data-testid="viewFallbackItem-template"';
 
-  before("Create test page and contents", () => {
+  before("Create and publish the test page and contents", () => {
     addSimplePage(`/sites/${GENERIC_SITE_KEY}/home`, pageName, pageName, "en", "simple", [
       { name: "pagecontent", primaryNodeType: "jnt:contentList" },
       { name: "viewFallbackArea", primaryNodeType: "jnt:contentList" },
     ]).then(() => {
       addNode({
-        parentPathOrId: `/sites/${GENERIC_SITE_KEY}/home/${pageName}/pagecontent`,
+        parentPathOrId: `${pagePath}/pagecontent`,
         name: "test",
         primaryNodeType: "javascriptExample:testViewFallback",
       });
       // Rendered with the link view, which the default module declares in JSP on nt:base
       addNode({
-        parentPathOrId: `/sites/${GENERIC_SITE_KEY}/home/${pageName}/pagecontent/test`,
+        parentPathOrId: componentPath,
         name: "linkItem",
         primaryNodeType: "javascriptExample:testViewFallbackItem",
       });
-      // Declares the requested view
       addNode({
         parentPathOrId: areaPath,
-        name: "withView",
+        name: "itemWithView",
         primaryNodeType: "javascriptExample:testViewFallbackItem",
       });
-      // JS component with a default view only
       addNode({
         parentPathOrId: areaPath,
-        name: "withoutView",
-        primaryNodeType: "javascriptExample:simpleText",
-        properties: [{ name: "text", value: "JS component without the view", language: "en" }],
+        name: "jsDefaultOnly",
+        primaryNodeType: "javascriptExample:testViewFallbackDefaultOnly",
       });
-      // JSP component with a default view only
       addNode({
         parentPathOrId: areaPath,
         name: "jspText",
@@ -43,42 +42,79 @@ describe("A missing view falls back to the default view", () => {
         properties: [{ name: "text", value: "JSP component without the view", language: "en" }],
       });
     });
+    publishAndWaitJobEnding(`/sites/${GENERIC_SITE_KEY}`);
+  });
+
+  after("Delete the test page", () => {
+    deleteNode(pagePath);
+    publishAndWaitJobEnding(`/sites/${GENERIC_SITE_KEY}`);
   });
 
   beforeEach("Login", () => cy.login());
   afterEach("Logout", () => cy.logout());
 
-  it(`${pageName}: renders every child of an area with subNodesView in preview`, () => {
-    cy.visit(`/cms/render/default/en/sites/${GENERIC_SITE_KEY}/home/${pageName}.html`);
+  const checkSubNodesViewArea = () => {
     cy.get('div[data-testid="subNodesViewArea"]').within(() => {
       cy.get('div[data-testid="viewFallbackItem-fallbackTest"]').should("exist");
       cy.get('div[data-testid="viewFallbackItem-default"]').should("not.exist");
-      cy.get("div.simple-text").should("contain", "JS component without the view");
+      cy.get('div[data-testid="viewFallbackDefaultOnly-default"]').should("exist");
       cy.contains("JSP component without the view").should("exist");
     });
+  };
+
+  it(`${pageName}: renders every child of an area with subNodesView in preview`, () => {
+    cy.visit(`/cms/render/default/en${pagePath}.html`);
+    checkSubNodesViewArea();
+  });
+
+  it(`${pageName}: renders every child of an area with subNodesView in live`, () => {
+    cy.visit(`/cms/render/live/en${pagePath}.html`);
+    checkSubNodesViewArea();
   });
 
   it(`${pageName}: renders a JSON node with a missing view in preview`, () => {
-    cy.visit(`/cms/render/default/en/sites/${GENERIC_SITE_KEY}/home/${pageName}.html`);
-    cy.get('div[data-testid="renderMissingView"] div.simple-text').should(
-      "contain",
-      "Rendered with the default view",
+    cy.visit(`/cms/render/default/en${pagePath}.html`);
+    cy.get(
+      'div[data-testid="renderMissingView"] div[data-testid="viewFallbackDefaultOnly-default"]',
+    ).should("exist");
+  });
+
+  it(`${pageName}: renders no other view when the node type has no default view`, () => {
+    cy.visit(`/cms/render/default/en${pagePath}.html`);
+    cy.get(
+      'div[data-testid="renderNoDefaultControl"] div[data-testid="viewFallbackNoDefault-other"]',
+    ).should("exist");
+    cy.get('div[data-testid="renderNoDefault"]').should("exist");
+    cy.get('div[data-testid="renderNoDefault"] div[data-testid="viewFallbackNoDefault-other"]').should(
+      "not.exist",
     );
   });
 
   it(`${pageName}: keeps a JSP view of the requested name over the JS default view`, () => {
-    cy.visit(`/cms/render/default/en/sites/${GENERIC_SITE_KEY}/home/${pageName}.html`);
+    cy.visit(`/cms/render/default/en${pagePath}.html`);
     cy.get('div[data-testid="renderJspView"]').within(() => {
       cy.get('a[href$="/linkItem.html"]').should("contain", "linkItem");
       cy.get('div[data-testid="viewFallbackItem-default"]').should("not.exist");
     });
   });
 
+  it(`${pageName}: never falls back to the default template of a content page`, () => {
+    cy.request(`/cms/render/default/en${componentPath}/linkItem.html`)
+      .its("body")
+      .should("contain", templateMarker);
+    cy.request({
+      url: `/cms/render/default/en${componentPath}/linkItem.missing.html`,
+      failOnStatusCode: false,
+    })
+      .its("body")
+      .should("not.contain", templateMarker);
+  });
+
   it(`${pageName}: renders every child of an area with subNodesView in Page Builder`, () => {
     cy.visit(`/jahia/jcontent/${GENERIC_SITE_KEY}/en/pages/home/${pageName}`);
     cy.iframe('[data-sel-role="page-builder-frame-active"]', { timeout: 90000 }).within(() => {
       cy.get('div[data-testid="subNodesViewArea"]').within(() => {
-        cy.get("div.simple-text").should("contain", "JS component without the view");
+        cy.get('div[data-testid="viewFallbackDefaultOnly-default"]').should("exist");
         cy.contains("No rendering set for node").should("not.exist");
       });
     });

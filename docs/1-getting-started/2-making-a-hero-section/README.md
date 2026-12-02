@@ -106,7 +106,7 @@ The file is named `default.server.tsx` because it's the `default` view for the H
 
 `buildNodeUrl` is a helper to transform a node into a URL to its content. We'll need this every time we want to reference a resource in the browser: for `<a />`, `background-image`, etc. It is the simplest building block; in the blog section, we'll introduce `<JImage />`, a component that turns an image node into a fully responsive `<img />`.
 
-We named this file `default.server.tsx` because it's the default view for this node type; the same node type can have multiple views, each with its own rendering logic. When a page asks for a view that the node type does not declare, Jahia renders the `default` view instead. For example, an area with `subNodesView: "card"` renders a component without a `card` view with its `default` view.
+We named this file `default.server.tsx` because it's the default view for this node type; the same node type can have multiple views, each with its own rendering logic. When a page asks for a view that the node type does not declare, Jahia renders the `default` view instead. For example, an area with `subNodesView: "card"` renders a component without a `card` view with its `default` view. A view of that name from another module, such as a JSP view on a parent type, still wins, and a page template never falls back.
 
 You can move this section above the Hello World section and click **Preview** to see the hero section in action:
 

@@ -182,3 +182,7 @@
  + * (jmix:droppableContent)
 
 [javascriptExample:testViewFallbackItem] > jnt:content, javascriptExampleMix:javascriptExampleComponent
+
+[javascriptExample:testViewFallbackDefaultOnly] > jnt:content, javascriptExampleMix:javascriptExampleComponent
+
+[javascriptExample:testViewFallbackNoDefault] > jnt:content, javascriptExampleMix:javascriptExampleComponent
