@@ -85,9 +85,9 @@ describe("A missing view falls back to the default view", () => {
       'div[data-testid="renderNoDefaultControl"] div[data-testid="viewFallbackNoDefault-other"]',
     ).should("exist");
     cy.get('div[data-testid="renderNoDefault"]').should("exist");
-    cy.get('div[data-testid="renderNoDefault"] div[data-testid="viewFallbackNoDefault-other"]').should(
-      "not.exist",
-    );
+    cy.get(
+      'div[data-testid="renderNoDefault"] div[data-testid="viewFallbackNoDefault-other"]',
+    ).should("not.exist");
   });
 
   it(`${pageName}: keeps a JSP view of the requested name over the JS default view`, () => {

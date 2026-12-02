@@ -18,7 +18,10 @@ jahiaComponent(
       <div data-testid="renderMissingView">
         <Render
           view="fallbackTest"
-          content={{ name: "missingView", nodeType: "javascriptExample:testViewFallbackDefaultOnly" }}
+          content={{
+            name: "missingView",
+            nodeType: "javascriptExample:testViewFallbackDefaultOnly",
+          }}
         />
       </div>
 
@@ -32,7 +35,10 @@ jahiaComponent(
       <div data-testid="renderNoDefaultControl">
         <Render
           view="other"
-          content={{ name: "noDefaultControl", nodeType: "javascriptExample:testViewFallbackNoDefault" }}
+          content={{
+            name: "noDefaultControl",
+            nodeType: "javascriptExample:testViewFallbackNoDefault",
+          }}
         />
       </div>
 
