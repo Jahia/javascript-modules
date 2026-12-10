@@ -2,10 +2,19 @@ import { clientLibs, serverLibs } from "javascript-modules-engine/shared-libs.mj
 import path from "node:path";
 import { styleText } from "node:util";
 import { globSync } from "tinyglobby";
-import type { PluginOption } from "vite";
+import {
+  normalizePath,
+  type Manifest,
+  type Plugin,
+  type PluginOption,
+  type ViteBuilder,
+} from "vite";
 import { buildSuccessful } from "./build-successful.js";
 import { insertFilename } from "./insert-filename.js";
 import { multiEntry } from "./multi-entry.js";
+
+/** Location of the manifest in the client bundle, it never reaches the disk. */
+const manifestFileName = ".vite/manifest.json";
 
 export default function jahia(
   options: {
@@ -43,8 +52,9 @@ export default function jahia(
        */
       inputGlob?: string | string[];
       /**
-       * Where to put the client-side bundle. It is a directory that will have the same structure as
-       * the source directory. It will be nested in the `outputDir` directory.
+       * Where to put the client-side bundle, nested in the `outputDir` directory. In production,
+       * all entries are in this directory with a content hash (e.g. `Foo.client-[hash].js`). In
+       * watch mode, it has the same structure as the source directory.
        *
        * @default "client"
        */
@@ -56,6 +66,12 @@ export default function jahia(
        * @see https://vite.dev/config/build-options.html#build-sourcemap
        */
       sourcemap?: boolean | "hidden" | "inline" | undefined;
+      /**
+       * Enable hashing for client-side entry files.
+       *
+       * @default `false` in dev mode, `true` otherwise
+       */
+      hashEntries?: boolean;
     };
 
     /** Options for the server-side bundle. */
@@ -96,7 +112,11 @@ export default function jahia(
 ): PluginOption {
   const assetsDir = options.assetsDir ?? "assets";
   const clientBaseDir = options.inputDir ?? "src";
-  const clientEntries = globSync(options.client?.inputGlob ?? "**/*.client.{jsx,tsx}", {
+  const outputDir = options.outputDir ?? "dist";
+  const clientOutputDir = options.client?.outputDir ?? "client";
+  const clientInputGlob = options.client?.inputGlob ?? "**/*.client.{jsx,tsx}";
+
+  const clientEntries = globSync(clientInputGlob, {
     cwd: clientBaseDir,
   });
 
@@ -110,7 +130,12 @@ export default function jahia(
     );
   }
 
-  return {
+  // In production, add a hash to client files to allow caching them forever.
+  // In watch mode, keep stable names: the SSR build does not run again when only a
+  // client file changes. Set by the `config` hook.
+  let hashClientEntries = false;
+
+  const main: Plugin = {
     name: "@jahia/vite-plugin",
 
     /**
@@ -126,9 +151,26 @@ export default function jahia(
       // Enable the modern JSX runtime
       config.esbuild ??= { jsx: "automatic" };
 
+      hashClientEntries = options.client?.hashEntries ?? !config.build?.watch;
+
       return {
         // Build all environments https://vite.dev/guide/api-environment-frameworks.html#environments-during-build
-        builder: {},
+        builder: config.builder?.buildApp
+          ? {}
+          : {
+              // Custom hook to make sure the client build runs before the SSR build
+              async buildApp(builder: ViteBuilder) {
+                const { client, ...environments } = builder.environments;
+
+                // Skip the client build if there are no islands
+                if (clientEntries.length > 0 && client && !client.isBuilt)
+                  await builder.build(client);
+
+                for (const environment of Object.values(environments))
+                  if (!environment.isBuilt) await builder.build(environment);
+              },
+            },
+
         // Enforce bundling of all dependencies
         ssr: { noExternal: true },
         // Replace process.env.NODE_ENV with the actual value
@@ -145,18 +187,23 @@ export default function jahia(
               // Assets will be emitted in the SSR build
               emitAssets: false,
               assetsDir,
+              // Emit a manifest if we want file hashes
+              manifest: hashClientEntries && manifestFileName,
               rollupOptions: {
                 input: Object.fromEntries(
                   clientEntries.map((file) => [file, path.posix.join(clientBaseDir, file)]),
                 ),
                 output: {
-                  dir: options.outputDir ?? "dist",
-                  // Preserve the filenames of the entry points, to allow the hydration code
-                  // to import the correct files
-                  entryFileNames: path.posix.join(
-                    options.client?.outputDir ?? "client",
-                    "[name].js",
-                  ),
+                  dir: outputDir,
+                  entryFileNames: hashClientEntries
+                    ? // Flatten the structure, insert a hash in the filename
+                      ({ name }) =>
+                        path.posix.join(
+                          clientOutputDir,
+                          `${path.posix.basename(name, path.posix.extname(name))}-[hash].js`,
+                        )
+                    : // In watch mode, keep the source structure
+                      path.posix.join(clientOutputDir, "[name].js"),
                 },
                 // By default, Vite only keep side effects, but entry points work by exporting a
                 // default function component. Ensure entry points keep their "signature" (i.e.
@@ -196,7 +243,7 @@ export default function jahia(
                   options.server?.inputGlob ?? "**/*.server.{jsx,tsx}",
                 ),
                 output: {
-                  dir: options.outputDir ?? "dist",
+                  dir: outputDir,
                   chunkFileNames: "server/[name]-[hash].js",
                   // Produce a consistent name for the style file, hash other assets
                   assetFileNames: ({ originalFileNames }) =>
@@ -219,19 +266,6 @@ export default function jahia(
                   config.build?.watch &&
                     options.watchCallback &&
                     buildSuccessful(options.watchCallback),
-                  // Insert filenames in client-side components
-                  insertFilename(
-                    clientBaseDir,
-                    options.client?.inputGlob ?? "**/*.client.{jsx,tsx}",
-                    // Convert a client source filename into a client production filename
-                    (id: string) =>
-                      path.posix.join(
-                        options.outputDir ?? "dist",
-                        options.client?.outputDir ?? "client",
-                        // Compute the relative path platform-specifically to support Windows
-                        path.relative(clientBaseDir, id),
-                      ),
-                  ),
                 ],
               },
             },
@@ -243,7 +277,7 @@ export default function jahia(
             // In SSR, resolve the full path to the file in the server output directory
             if (ssr) {
               // In JS mode, resolve to the full output path
-              if (hostType === "js") return path.posix.join(options.outputDir ?? "dist", filename);
+              if (hostType === "js") return path.posix.join(outputDir, filename);
 
               // In CSS mode, resolve to the relative path from the assets directory
               return path.posix.relative(assetsDir, filename);
@@ -252,11 +286,6 @@ export default function jahia(
           },
         },
       };
-    },
-
-    configResolved(config) {
-      // If there are no client entries, remove the client environment to prevent a build error
-      if (clientEntries.length === 0) delete config.environments.client;
     },
 
     // Needed to run before Vite's default resolver
@@ -269,4 +298,67 @@ export default function jahia(
       }
     },
   };
+
+  /**
+   * Maps source file (absolute path) to the value of `__filename` read by <Island>.
+   *
+   * Written by the client build, read by the SSR build.
+   */
+  const clientEntryFiles = new Map<string, string>();
+
+  /** Reads the client build manifest from memory, and removes it from the output. */
+  const clientManifest: Plugin = {
+    name: "@jahia/vite-plugin:client-manifest",
+    sharedDuringBuild: true,
+    applyToEnvironment: (environment) => environment.name === "client",
+    buildStart() {
+      clientEntryFiles.clear();
+    },
+    generateBundle: {
+      // Run after Vite's manifest plugin, which emits the manifest in `generateBundle`
+      order: "post",
+      handler(_, bundle) {
+        const asset = bundle[manifestFileName];
+        if (asset?.type !== "asset") return;
+        const manifest = JSON.parse(String(asset.source)) as Manifest;
+        for (const [src, chunk] of Object.entries(manifest)) {
+          if (!chunk.isEntry) continue;
+          clientEntryFiles.set(
+            normalizePath(path.resolve(this.environment.config.root, src)),
+            // Produce the
+            path.posix.join(outputDir, chunk.file.replace(/\.js$/, "")),
+          );
+        }
+
+        // Don't emit the manifest as a file on disk
+        delete bundle[manifestFileName];
+      },
+    },
+  };
+
+  /** Inserts the client file names in the client components rendered server-side. */
+  const serverFilenames = insertFilename(
+    clientBaseDir,
+    clientInputGlob,
+    // Convert a client source filename into a production filename
+    (id: string) => {
+      if (!hashClientEntries) {
+        return path.posix.join(
+          outputDir,
+          clientOutputDir,
+          // Compute the relative path platform-specifically to support Windows
+          path.relative(clientBaseDir, id),
+        );
+      }
+      const filename = clientEntryFiles.get(id);
+      if (!filename) {
+        throw new Error(
+          `No client build output found for ${id}. The client environment must be built before the SSR environment.`,
+        );
+      }
+      return filename;
+    },
+  );
+
+  return [main, clientManifest, serverFilenames];
 }
