@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { createBuilder } from "vite";
+import jahia from "@jahia/vite-plugin";
 
 test("@jahia/vite-plugin output snapshot", () => {
   for (const entry of fs.readdirSync("expected", { recursive: true, withFileTypes: true })) {
@@ -34,4 +36,18 @@ test("@jahia/vite-plugin output snapshot", () => {
     const assetPath = path.join("dist", "assets", asset);
     assert.ok(fs.existsSync(assetPath), `Asset ${asset} is missing`);
   }
+});
+
+test("@jahia/vite-plugin builds a module without client entries", async () => {
+  // The CSS of the fixture has an `@import`, resolved with the client environment even in SSR
+  const outputDir = "dist/no-client";
+  const builder = await createBuilder({
+    configFile: false,
+    logLevel: "silent",
+    plugins: [jahia({ outputDir, client: { inputGlob: "no-client/**/*.tsx" } })],
+  });
+  await builder.buildApp();
+
+  assert.ok(fs.existsSync(path.join(outputDir, "server", "index.js")), "Server bundle is missing");
+  assert.ok(!fs.existsSync(path.join(outputDir, "client")), "Client bundle should not exist");
 });

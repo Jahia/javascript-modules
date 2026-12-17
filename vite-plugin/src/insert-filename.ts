@@ -1,6 +1,6 @@
 import { createFilter } from "@rollup/pluginutils";
 import MagicString from "magic-string";
-import type { Plugin } from "rolldown";
+import type { Plugin } from "vite";
 
 /**
  * This plugin adds a `__filename` property to all default exports.
@@ -45,6 +45,10 @@ export function insertFilename(
     resolve: root,
   });
   return {
+    // Only run this plugin for SSR environment
+    sharedDuringBuild: true,
+    applyToEnvironment: (environment) => environment.name === "ssr",
+
     name: "insert-path",
 
     transform(code, id) {
