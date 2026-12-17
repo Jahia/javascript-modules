@@ -1,5 +1,17 @@
 # javascript-modules Changelog
 
+## 1.5.0
+
+### New Features
+
+* `@jahia/vite-plugin` now adds a content hash to the island scripts in production builds (e.g. `dist/client/Foo.client-BXpcgTSj.js`). Watch mode is unaffected. ([#849](https://github.com/Jahia/javascript-modules/pull/849))
+
+  This ensures the cache no longer serves an old island script with a new module version. (Issue: [#821](https://github.com/Jahia/javascript-modules/issues/821))
+
+### Bug Fixes
+
+* `@jahia/vite-plugin` no longer fails with `Cannot create proxy with a non-object as target or handler` when a module has no client files and its CSS uses `@import`. ([#849](https://github.com/Jahia/javascript-modules/pull/849))
+
 ## 1.4.0
 
 ### Bug Fixes
