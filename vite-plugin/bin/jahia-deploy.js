@@ -48,13 +48,24 @@ const host = process.env.JAHIA_HOST || "http://localhost:8080";
 // use a relative path to the base URL that should end with a slash (to support custom context paths)
 const provisioningUrl = new URL("modules/api/provisioning", host.endsWith("/") ? host : `${host}/`);
 console.log(`Deploying the package to Jahia (${styleText("underline", "%s")})...`, provisioningUrl);
-const response = await fetch(provisioningUrl, {
-  method: "POST",
-  headers: {
-    Authorization: `Basic ${Buffer.from(process.env.JAHIA_USER || "root:root1234").toString("base64")}`,
-  },
-  body,
-});
+let response;
+try {
+  response = await fetch(provisioningUrl, {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${Buffer.from(process.env.JAHIA_USER || "root:root1234").toString("base64")}`,
+    },
+    body,
+  });
+} catch (err) {
+  const code = err.cause?.code;
+  const msg = code ? `${code}: ${err.message}` : err.message;
+  console.error(styleText("red", "Failed to fetch: %s"), msg);
+  console.error(
+    styleText("red", "Check that the running server is reachable and JAHIA_HOST is correct."),
+  );
+  process.exit(1);
+}
 
 if (!response.ok) {
   console.error(styleText("red", "%d: %s"), response.status, response.statusText);
